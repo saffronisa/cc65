@@ -55,6 +55,8 @@
 #include "error.h"
 #include "global.h"
 #include "ident.h"
+#include "cpu.h"
+#include "opcodes.h"
 #include "output.h"
 #include "symentry.h"
 
@@ -284,6 +286,7 @@ static CodeEntry* ParseInsn (CodeSeg* S, LineInfo* LI, const char* L)
     CodeLabel*          Label;
     const char*         ArgBase = Arg;
     int                 IsLabel = 0;
+    const char*         OrigLine = L;   /* Save original line for Saffron passthrough */
 
     /* Read the first token and skip white space after it */
     L = SkipSpace (ReadToken (L, " \t:", Mnemo, sizeof (Mnemo)));
@@ -310,8 +313,12 @@ static CodeEntry* ParseInsn (CodeSeg* S, LineInfo* LI, const char* L)
     /* Try to find the opcode description for the mnemonic */
     OPC = FindOP65 (Mnemo);
 
-    /* If we didn't find the opcode, print an error and bail out */
+    /* If we didn't find the opcode, handle it as a Saffron passthrough or error */
     if (OPC == 0) {
+        if (CPU == CPU_SAFFRON) {
+            /* Store the whole line verbatim as a Saffron passthrough entry */
+            return NewCodeEntry (OP65_SAFFRON, AM65_IMP, OrigLine, 0, LI);
+        }
         Error ("ASM code error: %s is not a valid mnemonic", Mnemo);
         return 0;
     }
@@ -1389,13 +1396,19 @@ void CS_OutputPrologue (const CodeSeg* S)
     if (Func) {
         /* Get the function descriptor */
         CS_PrintFunctionHeader (S);
-        WriteOutput (".segment\t\"%s\"\n\n.proc\t_%s", S->SegName, Func->Name);
-        if (IsQualNear (Func->Type)) {
-            WriteOutput (": near");
-        } else if (IsQualFar (Func->Type)) {
-            WriteOutput (": far");
+        if (CPU == CPU_SAFFRON) {
+            /* vasm syntax: .section .text + global label */
+            WriteOutput (".section .text\n\n.global _%s\n_%s:\n\n",
+                         Func->Name, Func->Name);
+        } else {
+            WriteOutput (".segment\t\"%s\"\n\n.proc\t_%s", S->SegName, Func->Name);
+            if (IsQualNear (Func->Type)) {
+                WriteOutput (": near");
+            } else if (IsQualFar (Func->Type)) {
+                WriteOutput (": far");
+            }
+            WriteOutput ("\n\n");
         }
-        WriteOutput ("\n\n");
     }
 
 }
@@ -1408,7 +1421,11 @@ void CS_OutputEpilogue (const CodeSeg* S)
 */
 {
     if (S->Func) {
-        WriteOutput (".endproc\n\n");
+        if (CPU == CPU_SAFFRON) {
+            WriteOutput ("\n");
+        } else {
+            WriteOutput (".endproc\n\n");
+        }
     }
 }
 
@@ -1431,8 +1448,10 @@ void CS_Output (CodeSeg* S)
     /* Generate register info */
     CS_GenRegInfo (S);
 
-    /* Output the segment directive */
-    WriteOutput (".segment\t\"%s\"\n\n", S->SegName);
+    /* Output the segment directive (skipped for Saffron; section already in prologue) */
+    if (CPU != CPU_SAFFRON) {
+        WriteOutput (".segment\t\"%s\"\n\n", S->SegName);
+    }
 
     /* Output all entries, prepended by the line information if it has changed */
     LI = 0;

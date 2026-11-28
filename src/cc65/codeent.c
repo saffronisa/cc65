@@ -2532,6 +2532,12 @@ void CE_Output (const CodeEntry* E)
         CL_Output (CollConstAt (&E->Labels, I));
     }
 
+    /* For Saffron passthrough entries, output the raw text stored in Arg */
+    if (E->OPC == OP65_SAFFRON) {
+        WriteOutput ("\t%s\n", E->Arg);
+        return;
+    }
+
     /* Get the opcode description */
     D = GetOPCDesc (E->OPC);
 

@@ -590,6 +590,14 @@ const OPCDesc OPCTable[OP65_COUNT] = {
         REG_A | PSTATE_ZN                       /* chg */
     },
 /* END SORTED_OPCODES.SH */
+    /* Saffron passthrough: full instruction text in E->Arg */
+    {   OP65_SAFFRON,                           /* opcode */
+        "",                                     /* mnemonic (unused, raw text in Arg) */
+        0,                                      /* size (variable) */
+        OF_NONE,                                /* flags */
+        REG_NONE,                               /* use */
+        REG_NONE                                /* chg */
+    },
 };
 
 

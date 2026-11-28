@@ -16,6 +16,7 @@
 
 /* cc65 */
 #include "asmcode.h"
+#include "cpu.h"
 #include "asmlabel.h"
 #include "asmstmt.h"
 #include "assignment.h"
@@ -688,8 +689,12 @@ void DoDeferred (unsigned Flags, ExprDesc* Expr)
     /* Backup some regs/processor flags around the inc/dec */
     if ((StmtFlags & SQP_KEEP_TEST) != 0 ||
         ((Flags & SQP_KEEP_TEST) != 0 && ED_NeedsTest (Expr))) {
-        /* Sufficient to add a pair of PHP/PLP for all cases */
-        AddCodeLine ("php");
+        if (CPU == CPU_SAFFRON) {
+            /* Save primary (r8) to temp; no processor status on Saffron */
+            AddCodeLine ("mov\tr11, r8");
+        } else {
+            AddCodeLine ("php");
+        }
     }
 
     if ((Flags & SQP_MASK_EAX) != 0 && ED_NeedsPrimary (Expr)) {
@@ -707,15 +712,21 @@ void DoDeferred (unsigned Flags, ExprDesc* Expr)
     }
 
     /* Backup the content of EAX around the inc/dec */
-    if (Size == 1) {
-        AddCodeLine ("pha");
-    } else if (Size == 2) {
-        AddCodeLine ("sta regsave");
-        AddCodeLine ("stx regsave+1");
-    } else if (Size == 3 || Size == 4) {
-        AddCodeLine("jsr saveeax");
-    } else if (Size > 4) {
-        Error ("Unsupported deferred operand size: %u", Size);
+    if (CPU == CPU_SAFFRON) {
+        if (Size > 0) {
+            AddCodeLine ("mov\tr12, r8");
+        }
+    } else {
+        if (Size == 1) {
+            AddCodeLine ("pha");
+        } else if (Size == 2) {
+            AddCodeLine ("sta regsave");
+            AddCodeLine ("stx regsave+1");
+        } else if (Size == 3 || Size == 4) {
+            AddCodeLine("jsr saveeax");
+        } else if (Size > 4) {
+            Error ("Unsupported deferred operand size: %u", Size);
+        }
     }
 
     for (I = 0; I < Count; ++I) {
@@ -735,20 +746,30 @@ void DoDeferred (unsigned Flags, ExprDesc* Expr)
     CollDeleteAll (&DeferredOps);
 
     /* Restore the content of EAX around the inc/dec */
-    if (Size == 1) {
-        AddCodeLine ("pla");
-    } else if (Size == 2) {
-        AddCodeLine ("lda regsave");
-        AddCodeLine ("ldx regsave+1");
-    } else if (Size == 3 || Size == 4) {
-        AddCodeLine ("jsr resteax");
+    if (CPU == CPU_SAFFRON) {
+        if (Size > 0) {
+            AddCodeLine ("mov\tr8, r12");
+        }
+    } else {
+        if (Size == 1) {
+            AddCodeLine ("pla");
+        } else if (Size == 2) {
+            AddCodeLine ("lda regsave");
+            AddCodeLine ("ldx regsave+1");
+        } else if (Size == 3 || Size == 4) {
+            AddCodeLine ("jsr resteax");
+        }
     }
 
     /* Restore the regs/processor flags around the inc/dec */
     if ((StmtFlags & SQP_KEEP_TEST) != 0 ||
         ((Flags & SQP_KEEP_TEST) != 0 && ED_NeedsTest (Expr))) {
-        /* Sufficient to pop the processor flags */
-        AddCodeLine ("plp");
+        if (CPU == CPU_SAFFRON) {
+            /* Restore primary from temp so condition test uses original value */
+            AddCodeLine ("mov\tr8, r11");
+        } else {
+            AddCodeLine ("plp");
+        }
     }
 
     /* Expression has had side effects */

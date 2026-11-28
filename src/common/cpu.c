@@ -68,6 +68,7 @@ const char* CPUNames[CPU_COUNT] = {
     "45GS02",
     "W65C02",   /* CMOS with WDC extensions */
     "65CE02",   /* CMOS with CSG extensions */
+    "saffron",  /* Saffron ISA v0.3 */
 };
 
 /* Tables with CPU instruction sets
@@ -102,6 +103,8 @@ const unsigned CPUIsets[CPU_COUNT] = {
     CPU_ISET_W65C02  | CPU_ISET_6502 | CPU_ISET_65SC02 | CPU_ISET_65C02,
     /* CPU_65CE02 */
     CPU_ISET_65CE02  | CPU_ISET_6502                   | CPU_ISET_65C02,
+    /* CPU_SAFFRON */
+    CPU_ISET_SAFFRON,
 };
 
 /* Defines for capabilities. Currently the entries are uint32_ts but the table

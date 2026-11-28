@@ -33,12 +33,16 @@
 
 
 
+/* libc */
+#include <string.h>
+
 /* common */
 #include "check.h"
 #include "xmalloc.h"
 #include "xsprintf.h"
 
 /* cc65 */
+#include "cpu.h"
 #include "dataseg.h"
 #include "error.h"
 #include "output.h"
@@ -120,7 +124,16 @@ void DS_Output (const DataSeg* S)
     }
 
     /* Output the segment directive */
-    WriteOutput (".segment\t\"%s\"\n\n", S->SegName);
+    if (CPU == CPU_SAFFRON) {
+        /* Map ca65 segment names to vasm ELF section names */
+        const char* SecName = ".data";
+        if (strcmp (S->SegName, "RODATA") == 0) SecName = ".rodata";
+        else if (strcmp (S->SegName, "BSS") == 0)    SecName = ".bss";
+        else if (strcmp (S->SegName, "DATA") == 0)   SecName = ".data";
+        WriteOutput (".section %s\n\n", SecName);
+    } else {
+        WriteOutput (".segment\t\"%s\"\n\n", S->SegName);
+    }
 
     /* Output all entries */
     for (I = 0; I < Count; ++I) {

@@ -122,6 +122,9 @@ typedef enum {
     OP65_TXS,
     OP65_TYA,
 
+    /* Saffron ISA passthrough: full instruction text stored in Arg */
+    OP65_SAFFRON,
+
     /* Number of opcodes available */
     OP65_COUNT,
 

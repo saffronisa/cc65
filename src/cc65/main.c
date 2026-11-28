@@ -322,6 +322,10 @@ static void SetSys (const char* Sys)
             DefineNumericMacro ("__AGAT__", 1);
             break;
 
+        case TGT_SAFFRON:
+            DefineNumericMacro ("__SAFFRON__", 1);
+            break;
+
         default:
             AbEnd ("Unknown target system '%s'", Sys);
     }
@@ -396,6 +400,10 @@ static void DefineCpuMacros (void)
 
         case CPU_45GS02:
             DefineNumericMacro ("__CPU_45GS02__", 1);
+            break;
+
+        case CPU_SAFFRON:
+            DefineNumericMacro ("__CPU_SAFFRON__", 1);
             break;
 
         default:

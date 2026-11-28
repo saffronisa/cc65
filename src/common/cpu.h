@@ -66,6 +66,7 @@ typedef enum {
     CPU_45GS02,                 /* CPU of MEGA65 */
     CPU_W65C02,                 /* CMOS with WDC extensions */
     CPU_65CE02,                 /* CMOS with CSG extensions */
+    CPU_SAFFRON,                /* Saffron ISA v0.3 (64-bit RISC VLIW) */
     CPU_COUNT                   /* Number of different CPUs */
 } cpu_t;
 
@@ -84,7 +85,8 @@ enum {
     CPU_ISET_4510       = 1 << CPU_4510,
     CPU_ISET_45GS02     = 1 << CPU_45GS02,
     CPU_ISET_W65C02     = 1 << CPU_W65C02,
-    CPU_ISET_65CE02     = 1 << CPU_65CE02
+    CPU_ISET_65CE02     = 1 << CPU_65CE02,
+    CPU_ISET_SAFFRON    = 1 << CPU_SAFFRON
 };
 
 /* CPU used */
